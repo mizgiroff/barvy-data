@@ -1,0 +1,10 @@
+[
+  {
+    "code": "UA",
+    "name": "Україна",
+    "nameEn": "Ukraine",
+    "version": 1,
+    "catalogUrl": "https://raw.githubusercontent.com/mizgiroff/barvy-data/main/ua/catalog.json",
+    "itemsCount": 604
+  }
+]
