@@ -1,7 +1,29 @@
 [
   {
-    "code": "BRV-MM7F-I0TH",
+    "code": "BRV-QL0U-0QFB",
     "note": "Друг",
+    "tier": "REGIONS",
+    "status": "Свободен",
+    "deviceId": "",
+    "regionLimit": 3
+  },
+  {
+    "code": "BRV-Q9P8-BGQS",
+    "note": "Мизгирев Александр",
+    "tier": "VIP",
+    "status": "Свободен",
+    "deviceId": ""
+  },
+  {
+    "code": "BRV-ZDHU-E0IV",
+    "note": "Мизгирев Костя",
+    "tier": "VIP",
+    "status": "Свободен",
+    "deviceId": ""
+  },
+  {
+    "code": "BRV-U5TN-1PDV",
+    "note": "Мизгирева Ира",
     "tier": "VIP",
     "status": "Свободен",
     "deviceId": ""
