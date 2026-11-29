@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barvy Admin — Управление базой и доступами</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; background: #e2e8f0; color: #0f172a; font-size: 15px; }
+    .tab-active { background: #0057B7; color: #ffffff; font-weight: 600; }
+    .tab-idle { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; }
+    .tab-idle:hover { background: #cbd5e1; }
+    .bg-white { border-color: #cbd5e1 !important; box-shadow: 0 2px 6px rgba(15,23,42,0.06); }
+    .text-slate-500, .text-slate-600 { color: #334155 !important; }
+    .text-xs { font-size: 0.84rem !important; line-height: 1.25rem !important; }
+    .text-sm { font-size: 0.95rem !important; line-height: 1.35rem !important; }
+    input, select, textarea { border-color: #64748b !important; color: #0f172a !important; background: #ffffff !important; font-size: 0.95rem !important; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #0057B7 !important; border-color: #0057B7 !important; }
+    /* Dark theme */
+    body.dark-mode { background: #0f172a !important; color: #f8fafc !important; }
+    body.dark-mode .bg-white { background: #1e293b !important; border-color: #475569 !important; color: #f8fafc !important; }
+    body.dark-mode .bg-slate-50 { background: #162032 !important; }
+    body.dark-mode .bg-slate-100 { background: #334155 !important; color: #f8fafc !important; border: 1px solid #475569 !important; }
+    body.dark-mode .text-slate-500, body.dark-mode .text-slate-600, body.dark-mode .text-slate-700, body.dark-mode .text-slate-800, body.dark-mode .text-slate-900 { color: #e2e8f0 !important; }
+    body.dark-mode .tab-idle { background: #334155; color: #f1f5f9; border-color: #475569; }
+    body.dark-mode .tab-idle:hover { background: #475569; }
+    body.dark-mode input, body.dark-mode select, body.dark-mode textarea { background: #0f172a !important; color: #f8fafc !important; border-color: #64748b !important; }
+    body.dark-mode table thead { background: #0f172a !important; color: #cbd5e1 !important; }
+    body.dark-mode table tbody tr:hover { background: #334155 !important; }
+    body.dark-mode .border-slate-200, body.dark-mode .divide-slate-100 > * { border-color: #334155 !important; }
+    .bg-amber-500 { background: #f59e0b !important; color: #0f172a !important; font-weight: 700 !important; }
+    .bg-amber-500:hover { background: #fbbf24 !important; }
+    .bg-emerald-600 { background: #059669 !important; color: #ffffff !important; font-weight: 700 !important; }
+    .bg-blue-50 { background: #dbeafe !important; color: #0f172a !important; font-weight: 700 !important; }
+    .bg-amber-50 { background: #fef3c7 !important; color: #0f172a !important; font-weight: 700 !important; }
+    .bg-emerald-50 { background: #d1fae5 !important; color: #064e3b !important; font-weight: 700 !important; }
+    .bg-rose-50 { background: #ffe4e6 !important; color: #881337 !important; font-weight: 700 !important; }
+    body.dark-mode .bg-blue-50 { background: #1d4ed8 !important; color: #ffffff !important; }
+    body.dark-mode .bg-amber-50 { background: #f59e0b !important; color: #0f172a !important; }
+    body.dark-mode .bg-emerald-50 { background: #059669 !important; color: #ffffff !important; }
+    body.dark-mode .bg-rose-50 { background: #e11d48 !important; color: #ffffff !important; }
+    body.dark-mode .text-\[\#0057B7\] { color: #60a5fa !important; }
+    body.dark-mode .text-emerald-600 { color: #34d399 !important; }
+    body.dark-mode .text-amber-600 { color: #fbbf24 !important; }
+    body.dark-mode .text-rose-600 { color: #fb7185 !important; }
+    @keyframes barvyBlink {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85); transform: scale(1); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); transform: scale(1.04); }
+    }
+    .barvy-blink { animation: barvyBlink 1.1s infinite; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-6xl mx-auto px-4 py-5">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5 bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl overflow-hidden flex flex-col border border-slate-200 shrink-0">
+          <div class="h-1/2 bg-[#0057B7]"></div>
+          <div class="h-1/2 bg-[#FFD700]"></div>
+        </div>
+        <div>
+          <div class="flex items-baseline gap-2">
+            <h1 class="text-lg font-bold tracking-tight">Barvy Admin</h1>
+            <span class="text-xs font-medium text-[#0057B7]">v63 by mizgiroff</span>
+          </div>
+          <p class="text-xs text-slate-500">Управление странами, регионами, локациями и VIP-кодами без таблиц</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-tab-catalog" class="tab-active px-3.5 py-2 rounded-xl text-sm font-medium transition">Каталог</button>
+        <button id="btn-tab-vip" class="tab-idle px-3.5 py-2 rounded-xl text-sm font-medium transition">Для своих (VIP)</button>
+        <button id="btn-tab-github" class="tab-idle px-3.5 py-2 rounded-xl text-sm font-medium transition">GitHub Sync</button>
+        <button id="btn-theme-toggle" class="tab-idle px-3 py-2 rounded-xl text-sm font-medium transition" title="Переключить тему">🌙 Тёмная</button>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg max-w-sm"></div>
+
+    <!-- TAB 1: CATALOG -->
+    <section id="view-catalog" class="space-y-4">
+      <!-- Stats & Actions -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <div class="text-xs text-slate-500">Стран в индексе</div>
+          <div id="stat-countries" class="text-2xl font-bold mt-1">1</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <div class="text-xs text-slate-500">Регионов</div>
+          <div id="stat-regions" class="text-2xl font-bold mt-1">2</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <div class="text-xs text-slate-500">Локаций в каталоге</div>
+          <div id="stat-items" class="text-2xl font-bold mt-1">8</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between">
+          <div class="text-xs text-slate-500">Быстрые действия</div>
+          <div class="flex gap-2 mt-2">
+            <button id="btn-add-item" class="flex-1 bg-[#0057B7] hover:bg-blue-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">+ Точка</button>
+            <button id="btn-add-country" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3 py-2 rounded-xl transition">+ Страна</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters & Import/Export -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center gap-3">
+        <select id="filter-country" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50"></select>
+        <select id="filter-region" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50"></select>
+        <input id="filter-search" type="text" placeholder="Поиск по ID (1530), городу, описанию или файлу..." class="flex-1 min-w-[200px] border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition">
+          Импорт JSON
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-export-catalog" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Скачать catalog.json</button>
+        <button id="btn-export-countries" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Скачать countries.json</button>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">ID</th>
+                <th class="px-4 py-3">Страна / Регион</th>
+                <th class="px-4 py-3">Город и описание</th>
+                <th class="px-4 py-3">Координаты</th>
+                <th class="px-4 py-3">Файл / Источник</th>
+                <th class="px-4 py-3 text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: VIP / FRIENDS -->
+    <section id="view-vip" class="hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold">Управление доступом «Для своих» и разовыми кодами</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Генерация одноразовых кодов для друзей и ручной отзыв/выдача доступа по Device ID.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <button id="btn-vip-publish-inline" class="bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold px-3.5 py-2 rounded-xl transition">Опубликовать на GitHub</button>
+            <button id="btn-export-vip" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Скачать vip_codes.json</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <input id="vip-note" type="text" placeholder="Кому (например, Андрей)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white" />
+          <select id="vip-tier" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="VIP">Промокод: Для своих (Всё бесплатно)</option>
+            <option value="REGIONS">+N областей на выбор (1 + N)</option>
+            <option value="COUNTRY">Тариф 3: Вся страна ($6.99)</option>
+            <option value="FIVE_COUNTRIES">Тариф 4: 5 стран (на будущее)</option>
+            <option value="WORLD">Тариф 5: Весь мир (на будущее)</option>
+          </select>
+          <input id="vip-regions" type="number" min="1" max="50" value="5" placeholder="Кол-во областей (N)" title="Сколько областей добавить (+N)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white" />
+          <input id="vip-device" type="text" placeholder="Device ID (если вручную)" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white" />
+          <button id="btn-gen-vip" class="bg-[#0057B7] hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">+ Создать разовый код</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Код</th>
+                <th class="px-4 py-3">Кому / Заметка</th>
+                <th class="px-4 py-3">Тариф</th>
+                <th class="px-4 py-3">Статус</th>
+                <th class="px-4 py-3">Device ID</th>
+                <th class="px-4 py-3 text-right">Управление</th>
+              </tr>
+            </thead>
+            <tbody id="vip-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GITHUB SYNC -->
+    <section id="view-github" class="hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold">Синхронизация с GitHub (без таблиц)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Прямая загрузка и публикация `countries.json`, `catalog.json`, `vip_codes.json` и картинок в репозиторий `mizgiroff/barvy-data` через GitHub REST API.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Владелец (Owner)</label>
+            <input id="gh-owner" type="text" value="mizgiroff" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Репозиторий базы (Repo)</label>
+            <input id="gh-repo" type="text" value="barvy-data" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ветка (Branch)</label>
+            <input id="gh-branch" type="text" value="main" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">GitHub Personal Access Token (repo scope)</label>
+            <input id="gh-token" type="password" placeholder="ghp_..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-gh-save" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">Сохранить настройки</button>
+          <button id="btn-gh-pull" class="bg-[#0057B7] hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">Загрузить базу из GitHub</button>
+          <button id="btn-gh-push-vip" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">Опубликовать только промокоды</button>
+          <button id="btn-gh-push" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">Опубликовать всё в GitHub</button>
+        </div>
+        <div id="gh-log" class="text-xs font-mono bg-slate-900 text-emerald-300 rounded-xl p-3 min-h-[72px] whitespace-pre-wrap">Готово к работе.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: ADD / EDIT LOCATION -->
+  <div id="modal-item" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-item-title" class="text-base font-bold">Новая локация</h3>
+        <button id="btn-close-item-modal" class="text-slate-400 hover:text-slate-700 text-sm font-semibold">Закрыть</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">ID (авто или свой)</label>
+          <input id="f-id" type="number" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Код страны</label>
+          <input id="f-country-code" type="text" value="UA" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Страна (укр/рус)</label>
+          <input id="f-country" type="text" value="Україна" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Country (EN)</label>
+          <input id="f-country-en" type="text" value="Ukraine" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Регион (область/штат/воеводство)</label>
+          <input id="f-region" type="text" value="Львівська область" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Region (EN)</label>
+          <input id="f-region-en" type="text" value="Lviv Oblast" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Город</label>
+          <input id="f-city" type="text" placeholder="Львів" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">City (EN)</label>
+          <input id="f-city-en" type="text" placeholder="Lviv" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Широта (lat)</label>
+          <input id="f-lat" type="number" step="0.0001" placeholder="49.8373" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Долгота (lon)</label>
+          <input id="f-lon" type="number" step="0.0001" placeholder="24.0242" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs text-slate-500 mb-1">Описание (UA)</label>
+          <input id="f-desc" type="text" placeholder="Будинок Головної пошти у Львові (акварель і туш)" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs text-slate-500 mb-1">Description (EN)</label>
+          <input id="f-desc-en" type="text" placeholder="Lviv Main Post Office building (watercolor and ink)" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Имя файла (.jpg)</label>
+          <input id="f-filename" type="text" placeholder="Львов_Главпочтамт.jpg" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Google Drive fileId</label>
+          <input id="f-file-id" type="text" placeholder="1cMWVYiu3..." class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs text-slate-500 mb-1">Прямой URL (GitHub imageUrl)</label>
+          <input id="f-image-url" type="text" placeholder="https://raw.githubusercontent.com/..." class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold">Обработка фото (виньетка + «by mizgiroff»)</div>
+            <div class="text-xs text-slate-500">Загрузите фото, чтобы наложить тёмные края и подпись, а затем скачать или отправить на GitHub.</div>
+          </div>
+          <label class="cursor-pointer bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+            Выбрать фото
+            <input id="f-photo-file" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <div id="preview-wrap" class="hidden sm:col-span-2 flex items-center gap-4">
+          <canvas id="canvas-preview" class="w-28 h-48 rounded-xl border border-slate-200 object-cover bg-slate-900"></canvas>
+          <div class="space-y-2">
+            <button id="btn-download-processed" type="button" class="bg-[#0057B7] text-white text-xs font-semibold px-3 py-2 rounded-xl">Скачать обработанный JPG</button>
+            <div class="text-xs text-slate-500">Готово для загрузки в репозиторий `barvy-data`.</div>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-item" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-2 rounded-xl">Отмена</button>
+        <button id="btn-save-item" class="bg-[#0057B7] hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl">Сохранить точку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD COUNTRY -->
+  <div id="modal-country" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
+      <h3 class="text-base font-bold">Добавить страну в countries.json</h3>
+      <input id="c-code" type="text" placeholder="Код (например, PL)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+      <input id="c-name" type="text" placeholder="Название (Польща)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+      <input id="c-name-en" type="text" placeholder="Name EN (Poland)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+      <input id="c-url" type="text" placeholder="URL catalog.json" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-country" class="bg-slate-100 text-slate-700 text-sm font-semibold px-4 py-2 rounded-xl">Отмена</button>
+        <button id="btn-save-country" class="bg-[#0057B7] text-white text-sm font-semibold px-4 py-2 rounded-xl">Добавить</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL: IMAGE PREVIEW -->
+  <div id="modal-img-preview" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div id="img-preview-title" class="text-sm font-bold truncate">Просмотр</div>
+        <button id="btn-close-img-preview" class="text-slate-500 hover:text-slate-900 text-sm font-semibold px-2 py-1">Закрыть</button>
+      </div>
+      <div class="flex justify-center bg-slate-900 rounded-xl overflow-hidden min-h-[320px] items-center">
+        <img id="img-preview-el" src="" alt="Preview" class="max-h-[70vh] w-auto object-contain" />
+      </div>
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span id="img-preview-meta" class="text-slate-500 truncate"></span>
+        <a id="img-preview-link" href="#" target="_blank" rel="noopener" class="text-[#0057B7] font-semibold hover:underline shrink-0">Открыть оригинал ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_COUNTRIES = [
+      {
+        code: "UA",
+        name: "Україна",
+        nameEn: "Ukraine",
+        version: 42,
+        catalogUrl: "https://raw.githubusercontent.com/mizgiroff/barvy-data/main/ua/catalog.json"
+      }
+    ];
+
+    const INITIAL_ITEMS = [
+      { id: 3687, countryCode: "UA", country: "Україна", countryEn: "Ukraine", region: "Львівська область", regionEn: "Lviv Oblast", city: "Деревач", cityEn: "Derevach", description: "Приватний будинок біля лісу в с. Деревач (акварель і туш)", descriptionEn: "Private house near forest in Derevach (watercolor and ink)", lat: 49.6818, lon: 23.9789, filename: "Деревач_Современный_дом.jpg", fileId: "1DYh1M7SinDI5pNPOkrHAhVKRDhnlP88z", imageUrl: "" },
+      { id: 3688, countryCode: "UA", country: "Україна", countryEn: "Ukraine", region: "Львівська область", regionEn: "Lviv Oblast", city: "Львів", cityEn: "Lviv", description: "Центральний автовокзал Львова (акварель і туш)", descriptionEn: "Lviv Central Bus Station (watercolor and ink)", lat: 49.7869, lon: 24.0162, filename: "Львов_Центральный_автовокзал.jpg", fileId: "1eRYYKDihZie-862wJBltnQy66uvu4g42", imageUrl: "" },
+      { id: 3689, countryCode: "UA", countryEn: "Ukraine", country: "Україна", region: "Львівська область", regionEn: "Lviv Oblast", city: "Львів", cityEn: "Lviv", description: "Озеро Налануй на перехресті Стрийська — Наукова", descriptionEn: "Nalanui Lake at Stryiska-Naukova intersection", lat: 49.8008, lon: 24.0161, filename: "Львов_Озеро_Стрийская_Научная.jpg", fileId: "1GuXMk-jB2OOgZr6cqy9ahcq0hdHgX2Ia", imageUrl: "" },
+      { id: 3690, countryCode: "UA", country: "Україна", countryEn: "Ukraine", region: "Львівська область", regionEn: "Lviv Oblast", city: "Львів", cityEn: "Lviv", description: "Національна академія сухопутних військ", descriptionEn: "National Ground Forces Academy", lat: 49.8257, lon: 24.0183, filename: "Львов_Академия_сухопутных_войск.jpg", fileId: "1fY1qRDp4LcrWIgiR7P9u8QaytkF_KIS6", imageUrl: "" },
+      { id: 3691, countryCode: "UA", country: "Україна", countryEn: "Ukraine", region: "Львівська область", regionEn: "Lviv Oblast", city: "Львів", cityEn: "Lviv", description: "Львівський державний університет БЖД (Клепарівська, 35)", descriptionEn: "Lviv State University of Life Safety", lat: 49.8499, lon: 24.0142, filename: "Львов_Университет_БЖД_Клепаровская.jpg", fileId: "1l7r5V45DnZ9hND4vR5bSYmPg2upI9CXR", imageUrl: "" },
+      { id: 3692, countryCode: "UA", country: "Україна", countryEn: "Ukraine", region: "Львівська область", regionEn: "Lviv Oblast", city: "Львів", cityEn: "Lviv", description: "Дворик на вул. Тараса Шевченка, 158", descriptionEn: "Courtyard at 158 Tarasa Shevchenka St", lat: 49.8556, lon: 23.9832, filename: "Львов_Улица_Шевченко_158.jpg", fileId: "1s-UA48LbLeIKoDj5OUHit3Lpk_pXsyl5", imageUrl: "" },
+      { id: 3693, countryCode: "UA", country: "Україна", countryEn: "Ukraine", region: "Львівська область", regionEn: "Lviv Oblast", city: "Львів", cityEn: "Lviv", description: "Будинок Головної пошти у Львові (вул. Словацького, 1)", descriptionEn: "Lviv Main Post Office (1 Slovatskoho St)", lat: 49.8373, lon: 24.0242, filename: "Львов_Главпочтамт.jpg", fileId: "1uNCK_uxUIPqCgQueRVc-zUHus20QV6Pa", imageUrl: "" },
+      { id: 3694, countryCode: "UA", country: "Україна", countryEn: "Ukraine", region: "Львівська область", regionEn: "Lviv Oblast", city: "Львів", cityEn: "Lviv", description: "Львівська національна наукова бібліотека ім. В. Стефаника", descriptionEn: "Stefanyk National Science Library", lat: 49.8362, lon: 24.0259, filename: "Львов_Библиотека_Стефаника.jpg", fileId: "1THrOSckxY2qAYqO_-1S3TMyL3JPGUoBc", imageUrl: "" }
+    ];
+
+    const INITIAL_VIP = [
+      { code: "BRV-FRIEND-01", note: "Тестовый код друга", tier: "VIP", status: "Свободен", deviceId: "" }
+    ];
+
+    let countries = loadState("barvy_admin_countries", INITIAL_COUNTRIES);
+    let items = loadState("barvy_admin_items", INITIAL_ITEMS);
+    let vipCodes = loadState("barvy_admin_vip", INITIAL_VIP);
+    let ghConfig = loadState("barvy_admin_gh", { owner: "mizgiroff", repo: "barvy-data", branch: "main", token: "" });
+    let editingIndex = -1;
+    function setVipDirty(dirty) {
+      const btn = document.getElementById("btn-vip-publish-inline");
+      if (!btn) return;
+      if (dirty) {
+        btn.classList.remove("bg-emerald-600", "text-white");
+        btn.classList.add("bg-amber-500", "text-slate-900", "barvy-blink");
+        btn.textContent = "⚠️ Опубликовать на GitHub!";
+      } else {
+        btn.classList.remove("bg-amber-500", "text-slate-900", "barvy-blink");
+        btn.classList.add("bg-emerald-600", "text-white");
+        btn.textContent = "✓ Опубликовано на GitHub";
+      }
+    }
+    let processedBlobUrl = null;
+
+    function loadState(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : structuredClone(fallback);
+      } catch (e) {
+        return structuredClone(fallback);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("barvy_admin_countries", JSON.stringify(countries));
+        localStorage.setItem("barvy_admin_items", JSON.stringify(items));
+        localStorage.setItem("barvy_admin_vip", JSON.stringify(vipCodes));
+        localStorage.setItem("barvy_admin_gh", JSON.stringify(ghConfig));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function switchTab(tab) {
+      ["catalog", "vip", "github"].forEach(t => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("btn-tab-" + t);
+        btn.className = (t === tab ? "tab-active" : "tab-idle") + " px-3.5 py-2 rounded-xl text-sm font-medium transition";
+      });
+    }
+
+    function renderFilters() {
+      const cSel = document.getElementById("filter-country");
+      const prevC = cSel.value || "ALL";
+      cSel.innerHTML = `<option value="ALL">Все страны (${countries.length})</option>` +
+        countries.map(c => `<option value="${c.code}">${c.name} (${c.code})</option>`).join("");
+      cSel.value = prevC;
+
+      const rSel = document.getElementById("filter-region");
+      const prevR = rSel.value || "ALL";
+      const regions = [...new Set(items.filter(i => prevC === "ALL" || (i.countryCode || "UA") === prevC).map(i => i.region || i.oblast || "Без региона"))];
+      rSel.innerHTML = `<option value="ALL">Все регионы (${regions.length})</option>` +
+        regions.map(r => `<option value="${r}">${r}</option>`).join("");
+      rSel.value = regions.includes(prevR) ? prevR : "ALL";
+    }
+
+    function renderCatalog() {
+      renderFilters();
+      const fc = document.getElementById("filter-country").value;
+      const fr = document.getElementById("filter-region").value;
+      const q = document.getElementById("filter-search").value.trim().toLowerCase();
+
+      const filtered = items.filter(it => {
+        const cc = it.countryCode || "UA";
+        const reg = it.region || it.oblast || "";
+        if (fc !== "ALL" && cc !== fc) return false;
+        if (fr !== "ALL" && reg !== fr) return false;
+        if (q && !(String(it.id) + " #" + it.id + " " + it.city + " " + it.description + " " + it.filename).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("stat-countries").textContent = String(countries.length);
+      document.getElementById("stat-regions").textContent = String(new Set(items.map(i => i.region || i.oblast)).size);
+      document.getElementById("stat-items").textContent = String(items.length);
+
+      const tbody = document.getElementById("catalog-tbody");
+      tbody.innerHTML = filtered.map(it => {
+        const idx = items.indexOf(it);
+        const srcBadge = it.imageUrl
+          ? `<span class="inline-block bg-blue-50 text-blue-700 text-[11px] font-medium px-2 py-0.5 rounded-md">GitHub URL</span>`
+          : `<span class="inline-block bg-amber-50 text-amber-700 text-[11px] font-medium px-2 py-0.5 rounded-md">Drive ID</span>`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-mono text-xs text-slate-500">#${it.id}</td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-xs text-slate-900">${it.country || "Україна"}</div>
+              <div class="text-xs text-slate-500">${it.region || it.oblast || ""}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-semibold text-slate-900">${it.city}</div>
+              <div class="text-xs text-slate-500 line-clamp-1">${it.description}</div>
+            </td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-600">${Number(it.lat).toFixed(4)}, ${Number(it.lon).toFixed(4)}</td>
+            <td class="px-4 py-3">
+              <button data-preview="${idx}" class="text-left group cursor-pointer" title="Открыть просмотр картинки">
+                <div class="text-xs font-medium text-[#0057B7] group-hover:underline">${it.filename}</div>
+                <div class="mt-0.5">${srcBadge}</div>
+              </button>
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button data-edit="${idx}" class="text-xs font-semibold text-[#0057B7] hover:underline mr-2">Изм.</button>
+              <button data-del="${idx}" class="text-xs font-semibold text-rose-600 hover:underline">Удалить</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderVip() {
+      const tbody = document.getElementById("vip-tbody");
+      tbody.innerHTML = vipCodes.map((v, idx) => {
+        const badge = v.status === "Свободен"
+          ? "bg-emerald-50 text-emerald-700"
+          : v.status === "Активирован"
+            ? "bg-blue-50 text-blue-700"
+            : "bg-rose-50 text-rose-700";
+        return `
+          <tr>
+            <td class="px-4 py-3 font-mono font-semibold text-xs">${v.code}</td>
+            <td class="px-4 py-3 text-xs">${v.note || "—"}</td>
+            <td class="px-4 py-3 text-xs font-medium">${v.tier === "REGIONS" ? `+${v.regionLimit || 5} обл. (1+N)` : v.tier}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-md text-xs font-medium ${badge}">${v.status}</span></td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-500">${v.deviceId || "—"}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+              <button data-copy-vip="${idx}" class="text-xs font-semibold text-[#0057B7] hover:underline">Копировать</button>
+              <button data-share-vip="${idx}" class="text-xs font-semibold text-emerald-600 hover:underline">Поделиться</button>
+              <button data-toggle-vip="${idx}" class="text-xs font-semibold text-amber-600 hover:underline">${v.status === "Отозван" ? "Вернуть" : "Отозвать"}</button>
+              <button data-del-vip="${idx}" class="text-xs font-semibold text-rose-600 hover:underline">Удалить</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function downloadJson(filename, dataObj) {
+      const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Скачан файл " + filename);
+    }
+
+    function openItemModal(idx = -1) {
+      editingIndex = idx;
+      const it = idx >= 0 ? items[idx] : {
+        id: items.length ? Math.max(...items.map(x => Number(x.id) || 0)) + 1 : 1,
+        countryCode: "UA", country: "Україна", countryEn: "Ukraine",
+        region: "Львівська область", regionEn: "Lviv Oblast",
+        city: "", cityEn: "", lat: "", lon: "",
+        description: "", descriptionEn: "", filename: "", imageUrl: ""
+      };
+      document.getElementById("modal-item-title").textContent = idx >= 0 ? "Редактировать точку #" + it.id : "Новая локация";
+      document.getElementById("f-id").value = it.id;
+      document.getElementById("f-country-code").value = it.countryCode || "UA";
+      document.getElementById("f-country").value = it.country || "Україна";
+      document.getElementById("f-country-en").value = it.countryEn || "Ukraine";
+      document.getElementById("f-region").value = it.region || it.oblast || "";
+      document.getElementById("f-region-en").value = it.regionEn || it.oblastEn || "";
+      document.getElementById("f-city").value = it.city || "";
+      document.getElementById("f-city-en").value = it.cityEn || "";
+      document.getElementById("f-lat").value = it.lat || "";
+      document.getElementById("f-lon").value = it.lon || "";
+      document.getElementById("f-desc").value = it.description || "";
+      document.getElementById("f-desc-en").value = it.descriptionEn || "";
+      document.getElementById("f-filename").value = it.filename || "";
+      document.getElementById("f-file-id").value = it.fileId || "";
+      document.getElementById("f-image-url").value = it.imageUrl || "";
+      document.getElementById("preview-wrap").classList.add("hidden");
+      document.getElementById("modal-item").classList.remove("hidden");
+    }
+
+    // Canvas vignette + watermark processor
+    document.getElementById("f-photo-file").addEventListener("change", (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      if (!document.getElementById("f-filename").value) {
+        document.getElementById("f-filename").value = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById("canvas-preview");
+          const w = 768;
+          const h = 1376;
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // Edge vignette
+          const topG = ctx.createLinearGradient(0, 0, 0, h * 0.16);
+          topG.addColorStop(0, "rgba(0,0,0,0.72)");
+          topG.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = topG; ctx.fillRect(0, 0, w, h * 0.16);
+
+          const botG = ctx.createLinearGradient(0, h * 0.84, 0, h);
+          botG.addColorStop(0, "rgba(0,0,0,0)");
+          botG.addColorStop(1, "rgba(0,0,0,0.75)");
+          ctx.fillStyle = botG; ctx.fillRect(0, h * 0.84, w, h * 0.16);
+
+          const leftG = ctx.createLinearGradient(0, 0, w * 0.14, 0);
+          leftG.addColorStop(0, "rgba(0,0,0,0.68)");
+          leftG.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = leftG; ctx.fillRect(0, 0, w * 0.14, h);
+
+          const rightG = ctx.createLinearGradient(w * 0.86, 0, w, 0);
+          rightG.addColorStop(0, "rgba(0,0,0,0)");
+          rightG.addColorStop(1, "rgba(0,0,0,0.68)");
+          ctx.fillStyle = rightG; ctx.fillRect(w * 0.86, 0, w * 0.14, h);
+
+          // Subtle watermark "by mizgiroff"
+          ctx.font = "17px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillStyle = "rgba(10, 15, 25, 0.37)";
+          ctx.fillText("by mizgiroff", w - 23, h - 21);
+          ctx.fillStyle = "rgba(175, 195, 220, 0.34)";
+          ctx.fillText("by mizgiroff", w - 24, h - 22);
+
+          processedBlobUrl = canvas.toDataURL("image/jpeg", 0.92);
+          document.getElementById("preview-wrap").classList.remove("hidden");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btn-download-processed").addEventListener("click", () => {
+      if (!processedBlobUrl) return;
+      const a = document.createElement("a");
+      a.href = processedBlobUrl;
+      a.download = document.getElementById("f-filename").value || "barvy_wallpaper.jpg";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    // Event bindings
+    document.getElementById("btn-tab-catalog").addEventListener("click", () => switchTab("catalog"));
+    document.getElementById("btn-tab-vip").addEventListener("click", () => switchTab("vip"));
+    document.getElementById("btn-tab-github").addEventListener("click", () => switchTab("github"));
+
+    document.getElementById("filter-country").addEventListener("change", renderCatalog);
+    document.getElementById("filter-region").addEventListener("change", renderCatalog);
+    document.getElementById("filter-search").addEventListener("input", renderCatalog);
+
+    document.getElementById("btn-add-item").addEventListener("click", () => openItemModal(-1));
+    document.getElementById("btn-close-item-modal").addEventListener("click", () => document.getElementById("modal-item").classList.add("hidden"));
+    document.getElementById("btn-cancel-item").addEventListener("click", () => document.getElementById("modal-item").classList.add("hidden"));
+
+    document.getElementById("btn-save-item").addEventListener("click", () => {
+      const obj = {
+        id: Number(document.getElementById("f-id").value) || 1,
+        countryCode: document.getElementById("f-country-code").value.trim() || "UA",
+        country: document.getElementById("f-country").value.trim() || "Україна",
+        countryEn: document.getElementById("f-country-en").value.trim() || "Ukraine",
+        region: document.getElementById("f-region").value.trim(),
+        regionEn: document.getElementById("f-region-en").value.trim(),
+        city: document.getElementById("f-city").value.trim(),
+        cityEn: document.getElementById("f-city-en").value.trim(),
+        lat: parseFloat(document.getElementById("f-lat").value) || 0,
+        lon: parseFloat(document.getElementById("f-lon").value) || 0,
+        description: document.getElementById("f-desc").value.trim(),
+        descriptionEn: document.getElementById("f-desc-en").value.trim(),
+        filename: document.getElementById("f-filename").value.trim(),
+        fileId: document.getElementById("f-file-id").value.trim(),
+        imageUrl: document.getElementById("f-image-url").value.trim()
+      };
+      if (!obj.city || !obj.filename) {
+        showToast("Укажите город и имя файла");
+        return;
+      }
+      if (editingIndex >= 0) items[editingIndex] = obj;
+      else items.push(obj);
+      saveState();
+      document.getElementById("modal-item").classList.add("hidden");
+      renderCatalog();
+      showToast("Точка #" + obj.id + " сохранена");
+    });
+
+    function openImagePreview(it) {
+      const modal = document.getElementById("modal-img-preview");
+      const img = document.getElementById("img-preview-el");
+      const title = document.getElementById("img-preview-title");
+      const meta = document.getElementById("img-preview-meta");
+      const link = document.getElementById("img-preview-link");
+      title.textContent = `#${it.id} • ${it.city}`;
+      meta.textContent = it.filename;
+      const driveThumb = it.fileId ? `https://lh3.googleusercontent.com/d/${it.fileId}=w900` : "";
+      const driveView = it.fileId ? `https://drive.google.com/file/d/${it.fileId}/view` : (it.imageUrl || "#");
+      link.href = driveView;
+      img.onerror = () => {
+        if (driveThumb && img.src !== driveThumb) {
+          img.src = driveThumb;
+        } else {
+          img.alt = "Не удалось загрузить превью";
+        }
+      };
+      img.src = it.imageUrl || driveThumb;
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("btn-close-img-preview").addEventListener("click", () => {
+      document.getElementById("modal-img-preview").classList.add("hidden");
+      document.getElementById("img-preview-el").src = "";
+    });
+    document.getElementById("modal-img-preview").addEventListener("click", (e) => {
+      if (e.target.id === "modal-img-preview") {
+        document.getElementById("modal-img-preview").classList.add("hidden");
+        document.getElementById("img-preview-el").src = "";
+      }
+    });
+
+    document.getElementById("catalog-tbody").addEventListener("click", (e) => {
+      const prevBtn = e.target.closest("[data-preview]");
+      if (prevBtn) {
+        openImagePreview(items[Number(prevBtn.getAttribute("data-preview"))]);
+        return;
+      }
+      const editIdx = e.target.getAttribute("data-edit");
+      const delIdx = e.target.getAttribute("data-del");
+      if (editIdx !== null) openItemModal(Number(editIdx));
+      if (delIdx !== null) {
+        items.splice(Number(delIdx), 1);
+        saveState();
+        renderCatalog();
+        showToast("Точка удалена");
+      }
+    });
+
+    document.getElementById("btn-add-country").addEventListener("click", () => document.getElementById("modal-country").classList.remove("hidden"));
+    document.getElementById("btn-cancel-country").addEventListener("click", () => document.getElementById("modal-country").classList.add("hidden"));
+    document.getElementById("btn-save-country").addEventListener("click", () => {
+      const code = document.getElementById("c-code").value.trim().toUpperCase();
+      const name = document.getElementById("c-name").value.trim();
+      const nameEn = document.getElementById("c-name-en").value.trim();
+      const url = document.getElementById("c-url").value.trim();
+      if (!code || !name) { showToast("Заполните код и название страны"); return; }
+      countries.push({ code, name, nameEn: nameEn || name, version: 1, catalogUrl: url });
+      saveState();
+      document.getElementById("modal-country").classList.add("hidden");
+      renderCatalog();
+      showToast("Страна " + name + " добавлена");
+    });
+
+    document.getElementById("input-import-json").addEventListener("change", (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            items = parsed;
+            saveState();
+            renderCatalog();
+            showToast("Импортировано точек: " + parsed.length);
+          }
+        } catch (e) {
+          showToast("Ошибка чтения JSON");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btn-export-catalog").addEventListener("click", () => downloadJson("catalog.json", items));
+    document.getElementById("btn-export-countries").addEventListener("click", () => downloadJson("countries.json", countries));
+    document.getElementById("btn-export-vip").addEventListener("click", () => downloadJson("vip_codes.json", vipCodes));
+
+    document.getElementById("btn-gen-vip").addEventListener("click", () => {
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase() + "-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      const note = document.getElementById("vip-note").value.trim();
+      const tier = document.getElementById("vip-tier").value;
+      const regN = Math.max(1, parseInt(document.getElementById("vip-regions").value, 10) || 5);
+      const dev = document.getElementById("vip-device").value.trim();
+      const entry = {
+        code: dev ? "MANUAL-" + rand : "BRV-" + rand,
+        note: note || "Друг",
+        tier,
+        status: dev ? "Активирован" : "Свободен",
+        deviceId: dev
+      };
+      if (tier === "REGIONS") entry.regionLimit = regN;
+      vipCodes.unshift(entry);
+      document.getElementById("vip-note").value = "";
+      document.getElementById("vip-device").value = "";
+      saveState();
+      setVipDirty(true);
+      renderVip();
+      showToast("Код создан — нажмите «Опубликовать на GitHub»");
+    });
+
+    document.getElementById("vip-tbody").addEventListener("click", async (e) => {
+      const copyIdx = e.target.getAttribute("data-copy-vip");
+      const shareIdx = e.target.getAttribute("data-share-vip");
+      const togIdx = e.target.getAttribute("data-toggle-vip");
+      const delIdx = e.target.getAttribute("data-del-vip");
+      if (copyIdx !== null) {
+        const code = vipCodes[Number(copyIdx)].code;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+        }
+        showToast("Скопирован код: " + code);
+      }
+      if (shareIdx !== null) {
+        const v = vipCodes[Number(shareIdx)];
+        const shareText = `Промокод для приложения Barvy: ${v.code}\nОткрой Настройки → Тарифи і промокод → введи код и нажми «Активувати».`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "Промокод Barvy", text: shareText });
+            return;
+          } catch (err) {}
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareText).catch(() => {});
+        }
+        showToast("Сообщение с кодом скопировано — вставь в мессенджер!");
+      }
+      if (togIdx !== null) {
+        const v = vipCodes[Number(togIdx)];
+        v.status = v.status === "Отозван" ? (v.deviceId ? "Активирован" : "Свободен") : "Отозван";
+        saveState(); renderVip();
+      }
+      if (delIdx !== null) {
+        vipCodes.splice(Number(delIdx), 1);
+        saveState(); renderVip();
+      }
+    });
+
+    // GitHub API sync
+    document.getElementById("gh-owner").value = ghConfig.owner;
+    document.getElementById("gh-repo").value = ghConfig.repo;
+    document.getElementById("gh-branch").value = ghConfig.branch;
+    document.getElementById("gh-token").value = ghConfig.token;
+
+    function ghLog(msg) {
+      document.getElementById("gh-log").textContent = msg;
+    }
+
+    document.getElementById("btn-gh-save").addEventListener("click", () => {
+      ghConfig = {
+        owner: document.getElementById("gh-owner").value.trim(),
+        repo: document.getElementById("gh-repo").value.trim(),
+        branch: document.getElementById("gh-branch").value.trim() || "main",
+        token: document.getElementById("gh-token").value.trim()
+      };
+      saveState();
+      showToast("Настройки GitHub сохранены");
+    });
+
+    async function ghGetMeta(path) {
+      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${path}?ref=${ghConfig.branch}`;
+      const headers = { "Accept": "application/vnd.github+json" };
+      if (ghConfig.token) headers["Authorization"] = "Bearer " + ghConfig.token;
+      const resp = await fetch(url, { headers });
+      if (!resp.ok) throw new Error(`${path}: HTTP ${resp.status}`);
+      return await resp.json();
+    }
+
+    async function ghFetchFile(path) {
+      const data = await ghGetMeta(path);
+      let text = "";
+      if (data.content && data.content.replace(/\s/g, "").length > 0) {
+        text = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
+      } else {
+        const rawUrl = data.download_url || `https://raw.githubusercontent.com/${ghConfig.owner}/${ghConfig.repo}/${ghConfig.branch}/${path}?t=${Date.now()}`;
+        const rawResp = await fetch(rawUrl);
+        if (!rawResp.ok) throw new Error(`${path} raw: HTTP ${rawResp.status}`);
+        text = await rawResp.text();
+      }
+      if (!text.trim()) throw new Error(`${path}: файл пустой`);
+      return { sha: data.sha, json: JSON.parse(text) };
+    }
+
+    async function ghPutFile(path, obj, message) {
+      let sha = null;
+      try {
+        const meta = await ghGetMeta(path);
+        sha = meta.sha;
+      } catch (e) {}
+      const content = btoa(unescape(encodeURIComponent(JSON.stringify(obj, null, 2))));
+      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${path}`;
+      const body = { message, content, branch: ghConfig.branch };
+      if (sha) body.sha = sha;
+      const resp = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": "Bearer " + ghConfig.token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      if (!resp.ok) throw new Error(`${path}: HTTP ${resp.status}`);
+    }
+
+    document.getElementById("btn-gh-pull").addEventListener("click", async () => {
+      try {
+        ghLog("Загрузка из GitHub...");
+        const c = await ghFetchFile("countries.json");
+        countries = c.json;
+        const ua = await ghFetchFile("ua/catalog.json");
+        items = ua.json;
+        try {
+          const v = await ghFetchFile("vip_codes.json");
+          if (Array.isArray(v.json)) vipCodes = v.json;
+        } catch (e) {}
+        saveState();
+        renderCatalog();
+        renderVip();
+        ghLog(`Успешно загружено: стран ${countries.length}, локаций ${items.length}, промокодов ${vipCodes.length}`);
+      } catch (err) {
+        ghLog("Ошибка загрузки: " + err.message);
+      }
+    });
+
+    async function publishVipToGithub() {
+      if (!ghConfig.token) {
+        showToast("Укажите GitHub Token на вкладке GitHub Sync");
+        ghLog("Укажите GitHub Personal Access Token для записи.");
+        return;
+      }
+      try {
+        const btn = document.getElementById("btn-vip-publish-inline");
+        if (btn) btn.textContent = "Публикация...";
+        ghLog("Публикация vip_codes.json...");
+        await ghPutFile("vip_codes.json", vipCodes, "Update vip_codes.json via Barvy Admin");
+        setVipDirty(false);
+        ghLog(`Готово! vip_codes.json обновлён (промокодов: ${vipCodes.length}).`);
+        showToast("Промокоды опубликованы на GitHub!");
+      } catch (err) {
+        ghLog("Ошибка публикации: " + err.message);
+        showToast("Ошибка: " + err.message);
+      }
+    }
+    document.getElementById("btn-vip-publish-inline").addEventListener("click", publishVipToGithub);
+    document.getElementById("btn-gh-push-vip").addEventListener("click", publishVipToGithub);
+    if (false) document.getElementById("btn-gh-push-vip").addEventListener("click", async () => {
+      if (!ghConfig.token) {
+        ghLog("Укажите GitHub Personal Access Token для записи.");
+        return;
+      }
+      try {
+        ghLog("Публикация vip_codes.json...");
+        await ghPutFile("vip_codes.json", vipCodes, "Update vip_codes.json via Barvy Admin");
+        ghLog(`Готово! vip_codes.json обновлён (промокодов: ${vipCodes.length}).`);
+        showToast("Промокоды опубликованы");
+      } catch (err) {
+        ghLog("Ошибка публикации: " + err.message);
+      }
+    });
+
+    document.getElementById("btn-gh-push").addEventListener("click", async () => {
+      if (!ghConfig.token) {
+        ghLog("Укажите GitHub Personal Access Token для записи.");
+        return;
+      }
+      try {
+        ghLog("Публикация countries.json, ua/catalog.json и vip_codes.json...");
+        await ghPutFile("countries.json", countries, "Update countries.json via Barvy Admin");
+        await ghPutFile("ua/catalog.json", items, "Update ua/catalog.json via Barvy Admin");
+        await ghPutFile("vip_codes.json", vipCodes, "Update vip_codes.json via Barvy Admin");
+        ghLog("Готово! Все 3 файла обновлены в репозитории " + ghConfig.owner + "/" + ghConfig.repo);
+        showToast("Опубликовано в GitHub");
+      } catch (err) {
+        ghLog("Ошибка публикации: " + err.message);
+      }
+    });
+
+    const themeBtn = document.getElementById("btn-theme-toggle");
+    function applyTheme(isDark) {
+      document.body.classList.toggle("dark-mode", isDark);
+      themeBtn.textContent = isDark ? "☀️ Светлая" : "🌙 Тёмная";
+      try { localStorage.setItem("barvy_admin_dark", isDark ? "1" : "0"); } catch (e) {}
+    }
+    applyTheme(localStorage.getItem("barvy_admin_dark") === "1");
+    themeBtn.addEventListener("click", () => applyTheme(!document.body.classList.contains("dark-mode")));
+
+    renderCatalog();
+    renderVip();
+  </script>
+</body>
+</html>
