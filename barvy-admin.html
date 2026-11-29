@@ -966,8 +966,24 @@
     applyTheme(localStorage.getItem("barvy_admin_dark") === "1");
     themeBtn.addEventListener("click", () => applyTheme(!document.body.classList.contains("dark-mode")));
 
+    async function autoSyncVipOnLoad() {
+      try {
+        const url = `https://raw.githubusercontent.com/${ghConfig.owner}/${ghConfig.repo}/${ghConfig.branch}/vip_codes.json?t=${Date.now()}`;
+        const resp = await fetch(url);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data)) {
+            vipCodes = data;
+            saveState();
+            renderVip();
+          }
+        }
+      } catch (e) {}
+    }
+
     renderCatalog();
     renderVip();
+    autoSyncVipOnLoad();
   </script>
 </body>
 </html>
