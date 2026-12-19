@@ -3,8 +3,8 @@
     "code": "UA",
     "name": "Україна",
     "nameEn": "Ukraine",
-    "version": 74,
-    "catalogUrl": "https://raw.githubusercontent.com/mizgiroff/barvy-data/main/ua/catalog.json",
+    "version": 76,
+    "catalogUrl": "https://pub-9e75362ce43c44a4a3a77df56c5112f7.r2.dev/ua/catalog.json",
     "itemsCount": 14504
   }
 ]
